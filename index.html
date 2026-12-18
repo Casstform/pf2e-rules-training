@@ -7,12 +7,12 @@ button,select,input{font:inherit;color:inherit;border:1px solid #b9bdb0;backgrou
 </style></head>
 <body><header><div><div class="row"><svg viewBox="0 0 60 60" fill="none" stroke="#ebcd96" stroke-width="1.7" aria-hidden="true"><path d="M30 2 55 16 55 44 30 58 5 44 5 16Z M30 2 30 13 10 40 50 40 30 13 5 16 10 40 30 58 50 40 55 16 30 13 M5 44 10 40 M55 44 50 40"/><g stroke-linejoin="round" stroke-linecap="round"><path d="M9 25Q20 22 30 29Q40 22 51 25V43Q40 41 30 47Q20 41 9 43Z" fill="#103d36" stroke="#103d36" stroke-width="6"/><path d="M8 27V44Q21 42 30 48Q39 42 52 44V27"/><path d="M12 23Q21 22 30 28Q39 22 48 23V40Q39 39 30 45Q21 39 12 40Z" fill="#ebcd96"/><path d="M30 28V45M16 28Q21 28 26 31M16 33Q21 33 26 36M44 28Q39 28 34 31M44 33Q39 33 34 36" stroke="#103d36" stroke-width="1.6"/></g></svg><div><small>Pathfinder 2e · Remaster</small><b>Rules Training</b></div></div></div></header>
 <main><aside><details id="filters" open><summary>Study filters</summary>
-<label for="set">Question set</label><select id="set"><option value="">All</option><option value="1">Chapter 1</option><option value="2">Chapter 2</option></select>
+<label for="set">Question set</label><select id="set"><option value="">All</option></select>
 <label for="topic">Topic</label><select id="topic"><option value="">Every topic</option></select>
 <label for="kind">Answer format</label><select id="kind"><option value="">Both formats</option><option value="single">Choose one</option><option value="multiple">Select all</option></select>
 <label for="find">Search or printed page</label><input type="search" placeholder="e.g. shield or 13" id="find">
 <button id="saved" aria-pressed="false"></button><button id="shuffle">⇄ &nbsp; Shuffle matches</button>
-<button class="bare" id="clear">Reset filters</button><p class="minor" id="storage"></p><p class="minor">v0.10<br>Player Core, pp. 4–441<br>Player Core 2, pp. 234, 297<br>Errata reviewed December 2026</p></details></aside>
+<button class="bare" id="clear">Reset filters</button><p class="minor" id="storage"></p><p class="minor">v0.10.1<br>Player Core, pp. 4–441<br>Player Core 2, pp. 234, 297<br>Errata reviewed December 2026</p></details></aside>
 <article><div class="row top"><div class="kicker" id="unit"></div><button aria-pressed="false" id="star"></button></div>
 <div id="card"><div class="bar"><div id="bar"></div></div><div class="row"><span id="meta"></span><span id="mode" class="tag"></span></div>
 <h1 tabindex="-1" id="prompt"></h1><div id="answers" role="group" aria-labelledby="prompt"></div><div id="why" aria-live="polite"></div>
@@ -26,11 +26,13 @@ const compact=matchMedia('(max-width:740px)');
 if(compact.matches)$('filters').open=false;
 function unavailable(){$('storage').textContent='Storage is unavailable. Stars last only while this page is open.'}
 try{stars=new Set(JSON.parse(localStorage.getItem('pc-stars')||'[]').filter(id=>bank.some(a=>a.id===id)))}catch(e){unavailable()}
+const chapters=[...new Set(bank.map(q=>q.chapter).filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b);
+for(const n of chapters)$('set').add(new Option('Chapter '+n,String(n)));
 function inSet(a,v){return !v||a.chapter===Number(v)}
 function topics(){
  const t=$('topic'),v=t.value,rows=bank.filter(a=>inSet(a,$('set').value));
  t.options.length=1;
- if(rows.some(a=>a.chapter===3)){t.add(new Option('Classes · All','classes'));t.add(new Option('Skills · All','skills'));t.add(new Option('Feats · All','feats'));t.add(new Option('Equipment · All','equipment'));t.add(new Option('Spells · All','spells'));t.add(new Option('Playing the Game · All','play'));}
+ if(!$("set").value){t.add(new Option('Classes · All','classes'));t.add(new Option('Skills · All','skills'));t.add(new Option('Feats · All','feats'));t.add(new Option('Equipment · All','equipment'));t.add(new Option('Spells · All','spells'));t.add(new Option('Playing the Game · All','play'));}
  for(const topic of [...new Set(rows.map(a=>a.topic))].sort())t.add(new Option(topic,topic));
  t.value=v;if(t.selectedIndex<0)t.selectedIndex=0
 }
@@ -80,8 +82,9 @@ for(let id of ['topic','kind'])$(id).onchange=()=>apply()
 $('find').oninput=()=>apply()
 $('clear').onclick=$('reset').onclick=()=>{for(let id of ['topic','kind','set','find'])$(id).value='';only=false;topics();apply()}
 function route(){
- $('set').value=location.hash==='#chapter1'?'1':location.hash==='#chapter2'?'2':''
- topics();$('topic').value=location.hash==='#chapter3'?'classes':location.hash==='#chapter4'?'skills':location.hash==='#chapter5'?'feats':location.hash==='#chapter6'?'equipment':location.hash==='#chapter7'?'spells':location.hash==='#chapter8'?'play':''
+ const match=/^#chapter([0-9]+)$/.exec(location.hash);
+ $('set').value=match&&chapters.includes(+match[1])?String(+match[1]):'';
+ $('topic').value='';topics();
  $('kind').value='';$('find').value=location.hash==='#errata'?'errata':'';only=false;apply()
 }
 window.addEventListener('hashchange',route);route()
